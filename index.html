@@ -1,9 +1,9 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-theme="dark">
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta id="themeColor" name="theme-color" content="#f5f7f4">
+    <meta id="themeColor" name="theme-color" content="#111815">
     <meta
       id="pageDescription"
       name="description"
@@ -16,29 +16,67 @@
   </head>
   <body>
     <a class="skip-link" href="#main" data-i18n="skipLink">Skip to content</a>
-    <header class="site-header">
-      <a class="brand" href="/" aria-label="UpdateMCserver, home" data-i18n-aria-label="brandHome">
-        <span class="brand-mark" aria-hidden="true">U</span>
-        <span>Update<span class="brand-accent">MC</span>server</span>
-      </a>
-      <div class="header-tools">
-        <p class="header-note" data-i18n="headerNote">A clear check before you update.</p>
-        <label class="language-picker">
-          <span data-i18n="languageLabel">Language</span>
-          <select id="languageSelect" aria-label="Language" data-i18n-aria-label="languageLabel">
-            <option value="en" selected>English</option>
-            <option value="es">Español</option>
-          </select>
-        </label>
+    <div class="utility-bar">
+      <div class="utility-controls" role="group" aria-label="Preferences" data-i18n-aria-label="preferencesLabel">
+        <details id="languagePicker" class="language-picker">
+          <summary id="languageMenuButton" aria-label="Language: English">
+            <span id="languageFlag" class="language-flag" aria-hidden="true">
+              <svg class="flag-icon" viewBox="0 0 60 30">
+                <path fill="#012169" d="M0 0h60v30H0z"></path>
+                <path fill="none" d="M0 0 60 30M60 0 0 30" stroke="#fff" stroke-width="6"></path>
+                <path fill="none" d="M0 0 60 30M60 0 0 30" stroke="#c8102e" stroke-width="2"></path>
+                <path fill="none" d="M30 0v30M0 15h60" stroke="#fff" stroke-width="10"></path>
+                <path fill="none" d="M30 0v30M0 15h60" stroke="#c8102e" stroke-width="6"></path>
+              </svg>
+            </span>
+            <span id="languageName">English</span>
+            <svg class="dropdown-chevron" aria-hidden="true" viewBox="0 0 16 16">
+              <path d="m4 6 4 4 4-4"></path>
+            </svg>
+          </summary>
+          <div class="language-menu">
+            <button type="button" data-language="en" aria-pressed="true">
+              <span class="language-flag" aria-hidden="true">
+                <svg class="flag-icon" viewBox="0 0 60 30">
+                  <path fill="#012169" d="M0 0h60v30H0z"></path>
+                  <path fill="none" d="M0 0 60 30M60 0 0 30" stroke="#fff" stroke-width="6"></path>
+                  <path fill="none" d="M0 0 60 30M60 0 0 30" stroke="#c8102e" stroke-width="2"></path>
+                  <path fill="none" d="M30 0v30M0 15h60" stroke="#fff" stroke-width="10"></path>
+                  <path fill="none" d="M30 0v30M0 15h60" stroke="#c8102e" stroke-width="6"></path>
+                </svg>
+              </span>
+              <span>English</span>
+            </button>
+            <button type="button" data-language="es" aria-pressed="false">
+              <span class="language-flag" aria-hidden="true">
+                <svg class="flag-icon" viewBox="0 0 24 16">
+                  <path fill="#aa151b" d="M0 0h24v16H0z"></path>
+                  <path fill="#f1bf00" d="M0 4h24v8H0z"></path>
+                  <path fill="#aa151b" d="M8 6h3v4H8z"></path>
+                  <path fill="#f1bf00" d="M8.5 6.5h2v1h-2zm0 2h2v1h-2z"></path>
+                </svg>
+              </span>
+              <span>Español</span>
+            </button>
+          </div>
+        </details>
         <button
           id="themeToggle"
           class="theme-toggle"
           type="button"
-          aria-pressed="false"
-          aria-label="Switch to dark mode"
-        >Dark mode</button>
+          aria-pressed="true"
+          aria-label="Switch to light mode"
+          title="Switch to light mode"
+        >
+          <span id="themeIcon" aria-hidden="true">
+            <svg viewBox="0 0 24 24">
+              <circle cx="12" cy="12" r="4"></circle>
+              <path d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42"></path>
+            </svg>
+          </span>
+        </button>
       </div>
-    </header>
+    </div>
 
     <main id="main">
       <section class="intro" aria-labelledby="page-title">
@@ -156,6 +194,7 @@
           <div class="export-actions" aria-label="Export or import results" data-i18n-aria-label="exportActionsLabel">
             <button id="exportCsv" class="button button-secondary" type="button" disabled data-i18n="downloadCsv">Download CSV</button>
             <button id="exportJson" class="button button-secondary" type="button" disabled data-i18n="saveSession">Save JSON session</button>
+            <button id="downloadZip" class="button button-secondary" type="button" disabled data-i18n="downloadZip">Download compatible JARs (.zip)</button>
             <button id="importSessionButton" class="button button-secondary" type="button" data-i18n="importSession">Import session</button>
             <input id="sessionFile" type="file" accept=".json,application/json" hidden>
           </div>

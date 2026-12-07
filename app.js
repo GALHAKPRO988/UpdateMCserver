@@ -17,12 +17,9 @@ const PROVIDERS = [
 const TRANSLATIONS = {
   en: {
     skipLink: "Skip to content",
-    brandHome: "UpdateMCserver, home",
     metaDescription: "Check which Minecraft plugins have compatible versions on Modrinth and Hangar.",
-    headerNote: "A clear check before you update.",
     languageLabel: "Language",
-    darkMode: "Dark mode",
-    lightMode: "Light mode",
+    preferencesLabel: "Display preferences",
     switchToDarkMode: "Switch to dark mode",
     switchToLightMode: "Switch to light mode",
     eyebrow: "A tool for server administrators",
@@ -63,6 +60,16 @@ const TRANSLATIONS = {
     resultsTitle: "Results",
     exportActionsLabel: "Export or import results",
     downloadCsv: "Download CSV",
+    downloadZip: "Download compatible JARs (.zip)",
+    preparingZip: "Preparing ZIP…",
+    zipPreparing: "Preparing the plugin JAR archive…",
+    zipReady: "The JAR archive is ready; the ZIP contains a download report.",
+    zipFailed: "Could not create the ZIP archive: {error}",
+    zipServerNeedsRestart: "This server process predates ZIP downloads. Restart UpdateMCserver and try again.",
+    zipHttpError: "The server returned HTTP {status}. {detail}",
+    noCompatibleJar: "No compatible downloadable JAR was found for this target.",
+    compatibleJarUnavailable: "Compatibility was found, but no downloadable JAR was available.",
+    catalogLookupFailed: "No JAR could be selected because one or more catalog checks failed.",
     saveSession: "Save JSON session",
     importSession: "Import session",
     filterResultsLabel: "Filter results",
@@ -135,12 +142,9 @@ const TRANSLATIONS = {
   },
   es: {
     skipLink: "Saltar al contenido",
-    brandHome: "UpdateMCserver, inicio",
     metaDescription: "Comprueba qué plugins de Minecraft tienen versiones compatibles en Modrinth y Hangar.",
-    headerNote: "Una comprobación clara antes de actualizar.",
     languageLabel: "Idioma",
-    darkMode: "Modo oscuro",
-    lightMode: "Modo claro",
+    preferencesLabel: "Preferencias de visualización",
     switchToDarkMode: "Cambiar a modo oscuro",
     switchToLightMode: "Cambiar a modo claro",
     eyebrow: "Herramienta para administradores",
@@ -181,6 +185,16 @@ const TRANSLATIONS = {
     resultsTitle: "Resultados",
     exportActionsLabel: "Exportar o importar resultados",
     downloadCsv: "Descargar CSV",
+    downloadZip: "Descargar JAR compatibles (.zip)",
+    preparingZip: "Preparando ZIP…",
+    zipPreparing: "Preparando el archivo ZIP de plugins…",
+    zipReady: "El archivo JAR está listo; el ZIP incluye un informe de descarga.",
+    zipFailed: "No se pudo crear el archivo ZIP: {error}",
+    zipServerNeedsRestart: "Este proceso del servidor es anterior a la función ZIP. Reinicia UpdateMCserver e inténtalo de nuevo.",
+    zipHttpError: "El servidor respondió con HTTP {status}. {detail}",
+    noCompatibleJar: "No se encontró un JAR descargable compatible con este destino.",
+    compatibleJarUnavailable: "Se encontró compatibilidad, pero no había un JAR descargable.",
+    catalogLookupFailed: "No se pudo seleccionar un JAR porque falló alguna consulta al catálogo.",
     saveSession: "Guardar sesión JSON",
     importSession: "Importar sesión",
     filterResultsLabel: "Filtrar resultados",
@@ -255,8 +269,13 @@ const TRANSLATIONS = {
 
 const elements = {
   form: document.querySelector("#checkForm"),
-  language: document.querySelector("#languageSelect"),
+  languagePicker: document.querySelector("#languagePicker"),
+  languageMenuButton: document.querySelector("#languageMenuButton"),
+  languageFlag: document.querySelector("#languageFlag"),
+  languageName: document.querySelector("#languageName"),
+  languageOptions: document.querySelectorAll("[data-language]"),
   themeToggle: document.querySelector("#themeToggle"),
+  themeIcon: document.querySelector("#themeIcon"),
   themeColor: document.querySelector("#themeColor"),
   pluginList: document.querySelector("#pluginList"),
   pluginFiles: document.querySelector("#pluginFiles"),
@@ -277,6 +296,7 @@ const elements = {
   visibleCount: document.querySelector("#visibleCount"),
   exportCsv: document.querySelector("#exportCsv"),
   exportJson: document.querySelector("#exportJson"),
+  downloadZip: document.querySelector("#downloadZip"),
   importSessionButton: document.querySelector("#importSessionButton"),
   sessionFile: document.querySelector("#sessionFile"),
   announcements: document.querySelector("#announcements")
@@ -284,11 +304,12 @@ const elements = {
 
 const state = {
   locale: "en",
-  theme: "light",
+  theme: "dark",
   plugins: [],
   results: [],
   filter: "all",
   scanning: false,
+  downloadingZip: false,
   versions: [],
   versionLoadStatus: "loading",
   versionLoadError: "",
@@ -306,19 +327,21 @@ function applyTheme(theme) {
   state.theme = theme === "dark" ? "dark" : "light";
   document.documentElement.dataset.theme = state.theme;
   const isDark = state.theme === "dark";
+  const icon = isDark
+    ? `<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42"></path></svg>`
+    : `<svg viewBox="0 0 24 24"><path d="M20.985 12.486A9 9 0 1 1 11.514 3.015a7 7 0 0 0 9.471 9.471Z"></path></svg>`;
+  const label = t(isDark ? "switchToLightMode" : "switchToDarkMode");
   elements.themeToggle.setAttribute("aria-pressed", String(isDark));
-  elements.themeToggle.setAttribute(
-    "aria-label",
-    t(isDark ? "switchToLightMode" : "switchToDarkMode")
-  );
-  elements.themeToggle.textContent = t(isDark ? "lightMode" : "darkMode");
+  elements.themeToggle.setAttribute("aria-label", label);
+  elements.themeToggle.title = label;
+  elements.themeIcon.innerHTML = icon;
   elements.themeColor.content = isDark ? "#111815" : "#f5f7f4";
 }
 
 function initializeTheme() {
-  let savedTheme = "light";
+  let savedTheme = "dark";
   try {
-    savedTheme = localStorage.getItem("updatemcserver-theme") || "light";
+    savedTheme = localStorage.getItem("updatemcserver-theme") || "dark";
   } catch (error) {
     console.warn("Could not read the saved theme preference.", error);
   }
@@ -349,9 +372,28 @@ function localizedApiError(message) {
   return message;
 }
 
-function applyLanguage() {
-  state.locale = elements.language.value === "es" ? "es" : "en";
+function languageFlagSvg(locale) {
+  if (locale === "es") {
+    return `<svg class="flag-icon" viewBox="0 0 24 16"><path fill="#aa151b" d="M0 0h24v16H0z"></path><path fill="#f1bf00" d="M0 4h24v8H0z"></path><path fill="#aa151b" d="M8 6h3v4H8z"></path><path fill="#f1bf00" d="M8.5 6.5h2v1h-2zm0 2h2v1h-2z"></path></svg>`;
+  }
+  return `<svg class="flag-icon" viewBox="0 0 60 30"><path fill="#012169" d="M0 0h60v30H0z"></path><path fill="none" d="M0 0 60 30M60 0 0 30" stroke="#fff" stroke-width="6"></path><path fill="none" d="M0 0 60 30M60 0 0 30" stroke="#c8102e" stroke-width="2"></path><path fill="none" d="M30 0v30M0 15h60" stroke="#fff" stroke-width="10"></path><path fill="none" d="M30 0v30M0 15h60" stroke="#c8102e" stroke-width="6"></path></svg>`;
+}
+
+function applyLanguage(locale = state.locale) {
+  state.locale = locale === "es" ? "es" : "en";
   applyTheme(state.theme);
+  const isSpanish = state.locale === "es";
+  const selectedLanguage = isSpanish ? "Español" : "English";
+  elements.languageFlag.innerHTML = languageFlagSvg(state.locale);
+  elements.languageName.textContent = selectedLanguage;
+  elements.languageMenuButton.setAttribute(
+    "aria-label",
+    `${t("languageLabel")}: ${selectedLanguage}`
+  );
+  elements.languageOptions.forEach((option) => {
+    option.setAttribute("aria-pressed", String(option.dataset.language === state.locale));
+    option.querySelector(".language-flag").innerHTML = languageFlagSvg(option.dataset.language);
+  });
   document.documentElement.lang = state.locale;
   document.title = `UpdateMCserver — ${state.locale === "es" ? "comprobador de plugins" : "Minecraft plugin checker"}`;
   document.querySelectorAll("[data-i18n]").forEach((element) => {
@@ -363,6 +405,9 @@ function applyLanguage() {
   document.querySelectorAll("[data-i18n-content]").forEach((element) => {
     element.setAttribute("content", t(element.dataset.i18nContent));
   });
+  if (state.downloadingZip) {
+    elements.downloadZip.textContent = t("preparingZip");
+  }
   if (state.versionLoadStatus === "loading") {
     elements.version.replaceChildren(new Option(t("loadingVersionsOption"), ""));
   } else if (state.versionLoadStatus === "error") {
@@ -668,12 +713,33 @@ async function checkModrinth(name, targetVersion, platform) {
       slug: project.slug,
       url: `https://modrinth.com/plugin/${encodeURIComponent(project.slug || project.project_id)}`
     },
-    versions: sortNewestFirst(compatible, "date_published").map((version) => ({
-      version: version.version_number || version.name || t("noVersionName"),
-      name: version.name || "",
-      date: version.date_published || "",
-      url: `https://modrinth.com/plugin/${encodeURIComponent(project.slug || project.project_id)}/version/${encodeURIComponent(version.id)}`
-    })),
+    versions: sortNewestFirst(compatible, "date_published").map((version) => {
+      const jarFiles = (Array.isArray(version.files) ? version.files : [])
+        .filter((file) =>
+          /\.jar$/i.test(file?.filename || "") &&
+          trustedDownloadUrl(file.url, "modrinth")
+        )
+        .sort((a, b) => Number(b.primary === true) - Number(a.primary === true));
+      const primaryJar = jarFiles[0];
+      const integrity = sanitizeIntegrity(primaryJar?.hashes?.sha512
+        ? { algorithm: "sha512", value: primaryJar.hashes.sha512 }
+        : primaryJar?.hashes?.sha1
+          ? { algorithm: "sha1", value: primaryJar.hashes.sha1 }
+          : undefined);
+      return {
+        version: version.version_number || version.name || t("noVersionName"),
+        name: version.name || "",
+        date: version.date_published || "",
+        url: `https://modrinth.com/plugin/${encodeURIComponent(project.slug || project.project_id)}/version/${encodeURIComponent(version.id)}`,
+        ...(primaryJar
+          ? {
+              downloadUrl: primaryJar.url,
+              fileName: primaryJar.filename,
+              ...(integrity ? { integrity } : {})
+            }
+          : {})
+      };
+    }),
     suggestions: []
   };
 }
@@ -734,12 +800,29 @@ async function checkHangar(name, targetVersion, platform) {
       namespace: location.namespace,
       url: `https://hangar.papermc.io/${encodeURIComponent(location.namespace)}/${encodeURIComponent(location.slug)}`
     },
-    versions: sortNewestFirst(compatible, "createdAt").map((version) => ({
-      version: version.name || version.version || t("noVersionName"),
-      name: version.description || "",
-      date: version.createdAt || "",
-      url: `https://hangar.papermc.io/${encodeURIComponent(location.namespace)}/${encodeURIComponent(location.slug)}/versions/${encodeURIComponent(version.name || "")}`
-    })),
+    versions: sortNewestFirst(compatible, "createdAt").map((version) => {
+      const download = version.downloads?.[platform];
+      const downloadUrl = trustedDownloadUrl(download?.downloadUrl, "hangar");
+      const fileName = download?.fileInfo?.name;
+      const integrity = sanitizeIntegrity({
+        algorithm: "sha256",
+        value: download?.fileInfo?.sha256Hash
+      });
+      const hasJar = downloadUrl && /\.jar$/i.test(fileName || "");
+      return {
+        version: version.name || version.version || t("noVersionName"),
+        name: version.description || "",
+        date: version.createdAt || "",
+        url: `https://hangar.papermc.io/${encodeURIComponent(location.namespace)}/${encodeURIComponent(location.slug)}/versions/${encodeURIComponent(version.name || "")}`,
+        ...(hasJar
+          ? {
+              downloadUrl,
+              fileName,
+              ...(integrity ? { integrity } : {})
+            }
+          : {})
+      };
+    }),
     suggestions: []
   };
 }
@@ -825,6 +908,40 @@ function trustedExternalUrl(value) {
     return "";
   }
   return "";
+}
+
+function trustedDownloadUrl(value, source) {
+  const allowedHosts = {
+    modrinth: "cdn.modrinth.com",
+    hangar: "hangarcdn.papermc.io"
+  };
+  try {
+    const url = new URL(value);
+    if (
+      url.protocol === "https:" &&
+      url.hostname === allowedHosts[source] &&
+      !url.port &&
+      !url.username &&
+      !url.password &&
+      /\.jar$/i.test(url.pathname)
+    ) {
+      return url.href;
+    }
+  } catch {
+    return "";
+  }
+  return "";
+}
+
+function sanitizeIntegrity(value) {
+  const lengths = { sha1: 40, sha256: 64, sha512: 128 };
+  const algorithm = value?.algorithm;
+  const digest = String(value?.value || "").toLowerCase();
+  return Object.hasOwn(lengths, algorithm) &&
+    digest.length === lengths[algorithm] &&
+    /^[a-f0-9]+$/.test(digest)
+    ? { algorithm, value: digest }
+    : undefined;
 }
 
 function externalLinkMarkup(url, label) {
@@ -927,12 +1044,57 @@ function renderResults() {
   });
 }
 
+function getDownloadSelection() {
+  const items = [];
+  const missing = [];
+  for (const result of state.results) {
+    let selected = null;
+    for (const [source] of PROVIDERS) {
+      const provider = result[source];
+      if (provider?.status !== "ready") continue;
+      selected = (provider.versions || []).find((version) => {
+        return (
+          trustedDownloadUrl(version.downloadUrl, source) &&
+          /\.jar$/i.test(version.fileName || "")
+        );
+      });
+      if (selected) {
+        items.push({
+          plugin: result.name,
+          source,
+          version: selected.version,
+          fileName: selected.fileName,
+          ...(selected.integrity ? { integrity: selected.integrity } : {}),
+          url: selected.downloadUrl
+        });
+        break;
+      }
+    }
+    if (!selected) {
+      const hasCatalogError = PROVIDERS.some(
+        ([source]) => result[source]?.status === "error"
+      );
+      missing.push({
+        plugin: result.name,
+        reason: resultKind(result) === "compatible"
+          ? t("compatibleJarUnavailable")
+          : hasCatalogError
+            ? t("catalogLookupFailed")
+            : t("noCompatibleJar")
+      });
+    }
+  }
+  return { items, missing };
+}
+
 function renderAllResults() {
   renderSummary();
   renderResults();
   elements.resultsSection.hidden = false;
   elements.exportCsv.disabled = state.results.length === 0;
   elements.exportJson.disabled = state.results.length === 0;
+  elements.downloadZip.disabled =
+    state.results.length === 0 || state.scanning || state.downloadingZip;
 }
 
 function setFilter(filter) {
@@ -1006,7 +1168,57 @@ function downloadFile(filename, content, type) {
   document.body.append(link);
   link.click();
   link.remove();
-  URL.revokeObjectURL(url);
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+async function exportZip() {
+  if (!state.results.length || state.scanning || state.downloadingZip) return;
+  state.downloadingZip = true;
+  elements.downloadZip.disabled = true;
+  elements.downloadZip.textContent = t("preparingZip");
+  setAnnouncement(t("zipPreparing"));
+  try {
+    const response = await fetch("/api/downloads.zip", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        ...getDownloadSelection(),
+        minecraftVersion: elements.version.value,
+        platform: elements.platform.value,
+        locale: state.locale
+      })
+    });
+    if (!response.ok) {
+      const body = await response.text();
+      if (response.status === 405) {
+        throw new Error(t("zipServerNeedsRestart"));
+      }
+      let detail = body;
+      try {
+        const parsed = JSON.parse(body);
+        detail = parsed.error || body;
+      } catch {
+        detail = body;
+      }
+      throw new Error(t("zipHttpError", {
+        status: response.status,
+        detail: detail.trim().slice(0, 300) || response.statusText
+      }));
+    }
+    const archive = await response.blob();
+    downloadFile("updatemcserver-plugins.zip", archive, "application/zip");
+    setAnnouncement(t("zipReady"));
+  } catch (error) {
+    const message = t("zipFailed", {
+      error: error instanceof Error ? error.message : t("unknownProviderError")
+    });
+    setAnnouncement(message);
+    window.alert(message);
+  } finally {
+    state.downloadingZip = false;
+    elements.downloadZip.textContent = t("downloadZip");
+    elements.downloadZip.disabled = state.results.length === 0 || state.scanning;
+  }
 }
 
 function csvCell(value) {
@@ -1062,17 +1274,28 @@ function exportSession() {
   );
 }
 
-function sanitizeProvider(provider) {
+function sanitizeProvider(provider, source) {
   let validStatus = ["ready", "missing", "error"].includes(provider?.status)
     ? provider.status
     : "missing";
   const versions = Array.isArray(provider?.versions)
-    ? provider.versions.slice(0, 100).map((version) => ({
-        version: String(version?.version || "").slice(0, 200),
-        name: String(version?.name || "").slice(0, 500),
-        date: String(version?.date || "").slice(0, 100),
-        url: String(version?.url || "").slice(0, 1000)
-      }))
+    ? provider.versions.slice(0, 100).map((version) => {
+        const downloadUrl = trustedDownloadUrl(version?.downloadUrl, source);
+        const integrity = sanitizeIntegrity(version?.integrity);
+        return {
+          version: String(version?.version || "").slice(0, 200),
+          name: String(version?.name || "").slice(0, 500),
+          date: String(version?.date || "").slice(0, 100),
+          url: String(version?.url || "").slice(0, 1000),
+          ...(downloadUrl && /\.jar$/i.test(version?.fileName || "")
+            ? {
+                downloadUrl,
+                fileName: String(version.fileName).slice(0, 200),
+                ...(integrity ? { integrity } : {})
+              }
+            : {})
+        };
+      })
     : [];
   const suggestions = Array.isArray(provider?.suggestions)
     ? provider.suggestions.slice(0, 3).map((suggestion) => ({
@@ -1134,8 +1357,8 @@ function restoreSession(session) {
   state.results = Array.isArray(session.results)
     ? session.results.slice(0, plugins.length).map((result, index) => ({
         name: plugins[index] || String(result?.name || "Plugin").slice(0, 200),
-        modrinth: sanitizeProvider(result?.modrinth),
-        hangar: sanitizeProvider(result?.hangar)
+        modrinth: sanitizeProvider(result?.modrinth, "modrinth"),
+        hangar: sanitizeProvider(result?.hangar, "hangar")
       }))
     : [];
   state.filter = "all";
@@ -1212,6 +1435,7 @@ elements.filters.addEventListener("click", (event) => {
 });
 elements.exportCsv.addEventListener("click", exportCsv);
 elements.exportJson.addEventListener("click", exportSession);
+elements.downloadZip.addEventListener("click", exportZip);
 elements.importSessionButton.addEventListener("click", () => elements.sessionFile.click());
 elements.sessionFile.addEventListener("change", async () => {
   const [file] = elements.sessionFile.files;
@@ -1226,7 +1450,13 @@ elements.sessionFile.addEventListener("change", async () => {
   }
 });
 
-elements.language.addEventListener("change", applyLanguage);
+elements.languageOptions.forEach((option) => {
+  option.addEventListener("click", () => {
+    elements.languagePicker.open = false;
+    applyLanguage(option.dataset.language);
+    elements.languageMenuButton.focus();
+  });
+});
 elements.themeToggle.addEventListener("click", toggleTheme);
 initializeTheme();
 applyLanguage();

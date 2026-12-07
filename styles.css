@@ -123,64 +123,29 @@ a {
   transform: translateY(0);
 }
 
-.site-header {
-  display: flex;
-  min-height: 76px;
-  align-items: center;
-  justify-content: space-between;
-  padding: 0 max(5vw, calc((100vw - 1180px) / 2));
-  border-bottom: 1px solid var(--line);
-  background: var(--surface);
+.utility-bar {
+  width: min(1180px, calc(100% - 40px));
+  margin: 0 auto;
+  padding: 18px 0;
 }
 
-.brand {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.65rem;
-  color: var(--ink);
-  font-size: 1.08rem;
-  font-weight: 750;
-  letter-spacing: -0.035em;
-  text-decoration: none;
-}
-
-.brand-mark {
-  display: grid;
-  width: 2rem;
-  height: 2rem;
-  place-items: center;
-  border-radius: 0.65rem;
-  background: var(--green);
-  color: #fff;
-  font-weight: 800;
-}
-
-.brand-accent {
-  color: var(--green-dark);
-}
-
-.header-note {
-  margin: 0;
-  color: var(--muted);
-  font-size: 0.88rem;
-}
-
-.header-tools {
+.utility-controls {
   display: flex;
   align-items: center;
-  gap: 20px;
+  justify-content: flex-end;
+  gap: 8px;
 }
 
 .theme-toggle {
-  min-height: 36px;
-  padding: 0 11px;
+  display: grid;
+  width: 42px;
+  height: 42px;
+  place-items: center;
   border: 1px solid var(--soft-border);
-  border-radius: 8px;
+  border-radius: 10px;
   background: var(--surface);
   color: var(--ink);
   cursor: pointer;
-  font-size: 0.8rem;
-  font-weight: 650;
 }
 
 .theme-toggle:hover {
@@ -189,28 +154,118 @@ a {
 }
 
 .language-picker {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  color: var(--muted);
-  font-size: 0.78rem;
+  position: relative;
 }
 
-.language-picker select {
-  width: auto;
-  min-height: 36px;
-  padding: 0 30px 0 10px;
-  font-size: 0.8rem;
+.language-picker summary {
+  display: flex;
+  min-height: 42px;
+  align-items: center;
+  gap: 9px;
+  padding: 0 11px;
+  border: 1px solid var(--soft-border);
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--ink);
+  cursor: pointer;
+  font-size: 0.82rem;
+  font-weight: 650;
+  list-style: none;
+  user-select: none;
+}
+
+.language-picker summary::-webkit-details-marker {
+  display: none;
+}
+
+.language-picker[open] summary,
+.language-picker summary:hover {
+  border-color: var(--soft-border-hover);
+  background: var(--surface-subtle);
+}
+
+.language-flag {
+  display: inline-grid;
+  width: 24px;
+  height: 16px;
+  flex: 0 0 auto;
+  overflow: hidden;
+  border-radius: 2px;
+  box-shadow: 0 0 0 1px rgb(127 127 127 / 25%);
+}
+
+.flag-icon {
+  display: block;
+  width: 24px;
+  height: 16px;
+}
+
+.dropdown-chevron {
+  width: 14px;
+  height: 14px;
+  margin-left: 2px;
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.6;
+}
+
+.language-menu {
+  position: absolute;
+  z-index: 10;
+  top: calc(100% + 6px);
+  right: 0;
+  display: grid;
+  min-width: 150px;
+  gap: 3px;
+  padding: 5px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface);
+  box-shadow: 0 10px 24px rgb(0 0 0 / 16%);
+}
+
+.language-menu button {
+  display: flex;
+  min-height: 38px;
+  align-items: center;
+  gap: 9px;
+  padding: 0 9px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--ink);
+  cursor: pointer;
+  font-size: 0.82rem;
+  text-align: left;
+}
+
+.language-menu button:hover,
+.language-menu button[aria-pressed="true"] {
+  background: var(--green-soft);
+  color: var(--green-dark);
+}
+
+.theme-toggle svg {
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.7;
 }
 
 main {
   width: min(1120px, calc(100% - 40px));
   margin: 0 auto;
+  padding-bottom: 48px;
 }
 
 .intro {
   max-width: 760px;
-  padding: 62px 0 34px;
+  padding: 38px 0 34px;
 }
 
 .eyebrow {
@@ -315,6 +370,7 @@ textarea:focus,
 select:focus,
 button:focus-visible,
 a:focus-visible,
+.language-picker summary:focus-visible,
 input:focus-visible + span {
   outline: 3px solid rgb(39 124 77 / 25%);
   outline-offset: 2px;
@@ -885,52 +941,17 @@ select {
     width: min(100% - 28px, 1120px);
   }
 
-  .site-header {
-    min-height: 64px;
-    padding: 0 14px;
-  }
-
-  .header-note {
-    display: none;
-  }
-
-  .header-tools {
-    gap: 8px;
-  }
-
-  .theme-toggle {
-    width: 36px;
-    min-height: 34px;
-    padding: 0;
-    font-size: 0;
-  }
-
-  .theme-toggle::before {
-    content: "☾";
-    font-size: 1rem;
-  }
-
-  :root[data-theme="dark"] .theme-toggle::before {
-    content: "☀";
-  }
-
-  .language-picker > span {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip: rect(0, 0, 0, 0);
-    white-space: nowrap;
-  }
-
-  .language-picker select {
-    min-height: 34px;
-    padding-left: 7px;
-    font-size: 0.74rem;
+  .utility-bar {
+    width: min(100% - 28px, 1180px);
+    padding: 12px 0;
   }
 
   .intro {
-    padding: 43px 0 25px;
+    padding: 27px 0 25px;
+  }
+
+  main {
+    padding-bottom: 36px;
   }
 
   h1 {

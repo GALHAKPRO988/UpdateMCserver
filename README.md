@@ -34,11 +34,13 @@ It helps you review compatibility information before planning an update.
   reported as confirmed compatibility.
 - Filter results and review a compatibility summary.
 - Download results as CSV or save and import a JSON session.
+- Download the latest compatible JAR per plugin as a ZIP, with a text report of
+  successes and anything that could not be downloaded.
 - Use a responsive interface with keyboard support and accessible status
   announcements.
-- Switch between English (the default) and Spanish using the language selector.
-- Toggle between light and dark themes; the selected theme is saved in the
-  browser.
+- Use English by default or choose Spanish from the flag-based language menu.
+- Toggle between dark (the default) and light themes with the sun/moon button;
+  the selected theme is saved in the browser.
 
 ## Requirements
 
@@ -47,6 +49,8 @@ It helps you review compatibility information before planning an update.
 - Outbound HTTPS access to:
   - `api.modrinth.com`
   - `hangar.papermc.io`
+  - `cdn.modrinth.com`
+  - `hangarcdn.papermc.io`
 - An available local port (default: `3000`).
 
 No API tokens, credentials, or database are required. The server supplies the
@@ -155,6 +159,21 @@ The summary groups plugins into these categories:
 Use the filters to show all results, compatible plugins, plugins without a
 confirmed version, or plugins for which both catalogs returned errors.
 
+### Download compatible JARs
+
+After a compatibility check, select **Download compatible JARs (.zip)**. The
+app picks the newest compatible JAR in the results for each plugin, preferring
+Modrinth when both catalogs have a downloadable match. The ZIP contains the JARs
+and `download-report.txt`, which lists successful downloads and plugins that
+had no compatible downloadable file or encountered an error. Download failures
+for one plugin do not prevent the others from being included. When the catalog
+provides a file checksum, the server verifies it before including the JAR. The
+report identifies the selected Minecraft version and server platform.
+
+The archive endpoint accepts only HTTPS file URLs on Modrinth's or Hangar's
+official CDN hosts. It follows only same-host redirects and limits each JAR to
+50 MiB and the total downloaded JAR data to 500 MiB.
+
 ## How results are determined
 
 Search results are not assumed to be the requested project. The app compares the
@@ -193,6 +212,10 @@ visible under the selected filter. It includes the plugin, target, status,
 matched projects, and compatible versions from both catalogs. The file is UTF-8
 encoded and can be opened in spreadsheet software.
 
+**Download compatible JARs (.zip)** creates an archive with the selected JAR
+files and `download-report.txt`. A plugin without a matching compatible JAR is
+listed in the report rather than silently omitted.
+
 ### JSON sessions
 
 **Save JSON session** creates a snapshot containing the Minecraft version,
@@ -228,15 +251,17 @@ The local server calls:
   for the selected platform.
 
 Local routes start with `/api/` and only support the operations needed by this
-app. They do not act as an open proxy that accepts arbitrary remote hosts.
+app. `POST /api/downloads.zip` builds the JAR archive and report; it only fetches
+HTTPS files from Modrinth's and Hangar's official CDN hosts. It does not act as
+an open proxy that accepts arbitrary remote hosts.
 
 ## Architecture and configuration
 
 This repository contains an app with no framework or build step:
 
 - `server.js`: Node HTTP server that serves the static files and queries the
-  external APIs with an identifying `User-Agent`. Each upstream request times
-  out after 15 seconds.
+  external APIs with an identifying `User-Agent`. Catalog requests time out
+  after 15 seconds; JAR downloads use the restricted ZIP endpoint.
 - `index.html`: accessible interface structure and forms.
 - `styles.css`: responsive styles and reduced-motion support.
 - `app.js`: list import, catalog requests, result rendering, filters, language
@@ -249,7 +274,8 @@ The server listens on `0.0.0.0` and the port specified by `PORT` (default
 and an HTTPS reverse proxy for your environment. The app does not include user
 authentication: do not expose it directly to the public Internet for
 multi-user use without adding appropriate access controls. Plugin names entered
-for searches are sent to Modrinth and Hangar.
+for searches are sent to Modrinth and Hangar; selected JAR files are fetched
+from their official CDNs by the local server.
 
 No special server features, database, or secrets need to be configured.
 
