@@ -1,0 +1,172 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#111827">
+    <meta
+      id="pageDescription"
+      name="description"
+      content="Check which Minecraft plugins have compatible versions on Modrinth and Hangar."
+      data-i18n-content="metaDescription"
+    >
+    <title>UpdateMCserver — Minecraft plugin checker</title>
+    <link rel="stylesheet" href="/styles.css">
+    <script src="/app.js" defer></script>
+  </head>
+  <body>
+    <a class="skip-link" href="#main" data-i18n="skipLink">Skip to content</a>
+    <header class="site-header">
+      <a class="brand" href="/" aria-label="UpdateMCserver, home" data-i18n-aria-label="brandHome">
+        <span class="brand-mark" aria-hidden="true">U</span>
+        <span>Update<span class="brand-accent">MC</span>server</span>
+      </a>
+      <div class="header-tools">
+        <p class="header-note" data-i18n="headerNote">A clear check before you update.</p>
+        <label class="language-picker">
+          <span data-i18n="languageLabel">Language</span>
+          <select id="languageSelect" aria-label="Language" data-i18n-aria-label="languageLabel">
+            <option value="en" selected>English</option>
+            <option value="es">Español</option>
+          </select>
+        </label>
+      </div>
+    </header>
+
+    <main id="main">
+      <section class="intro" aria-labelledby="page-title">
+        <p class="eyebrow" data-i18n="eyebrow">A tool for server administrators</p>
+        <h1 id="page-title" data-i18n="pageTitle">Are your plugins ready for the next Minecraft version?</h1>
+        <p class="intro-copy" data-i18n="introCopy">
+          Check published versions on Modrinth and Hangar against your server's plugin list.
+        </p>
+      </section>
+
+      <section class="workspace" aria-label="Compatibility check setup" data-i18n-aria-label="workspaceLabel">
+        <form id="checkForm" class="setup-card">
+          <div class="section-heading">
+            <span class="step-number" aria-hidden="true">01</span>
+            <div>
+              <h2 data-i18n="pluginListTitle">Your plugin list</h2>
+              <p data-i18n="pluginListSubtitle">Paste plugin names or upload a .txt, .csv, .log, or .jar file.</p>
+            </div>
+          </div>
+
+          <label class="sr-only" for="pluginList" data-i18n="pluginNamesLabel">Plugin names</label>
+          <textarea
+            id="pluginList"
+            name="plugins"
+            rows="7"
+            spellcheck="false"
+            placeholder="EssentialsX&#10;WorldEdit&#10;LuckPerms"
+            aria-describedby="pluginHelp pluginCount"
+          ></textarea>
+          <div class="input-meta">
+            <p id="pluginHelp" class="help-text" data-i18n="pluginHelp">
+              Separate names with a newline, comma, or semicolon. You can also drop .jar files. Up to 200 names are processed.
+            </p>
+            <p id="pluginCount" class="plugin-count">0 plugins</p>
+          </div>
+          <label id="dropZone" class="drop-zone">
+            <input
+              id="pluginFiles"
+              type="file"
+              accept=".txt,.csv,.log,.jar,text/plain"
+              multiple
+              aria-label="Choose plugin list or .jar files"
+              data-i18n-aria-label="fileInputLabel"
+            >
+            <span class="upload-icon" aria-hidden="true">↑</span>
+            <span><strong data-i18n="dropFiles">Drop files here</strong> <span data-i18n="orBrowse">or click to browse</span></span>
+          </label>
+
+          <div class="section-heading settings-heading">
+            <span class="step-number" aria-hidden="true">02</span>
+            <div>
+              <h2 data-i18n="targetTitle">Target</h2>
+              <p data-i18n="targetSubtitle">Choose your server's Minecraft version and platform.</p>
+            </div>
+          </div>
+          <div class="settings-grid">
+            <div class="field">
+              <label for="minecraftVersion" data-i18n="minecraftVersionLabel">Minecraft version</label>
+              <select id="minecraftVersion" name="minecraftVersion" required disabled>
+                <option value="">Loading versions…</option>
+              </select>
+              <p id="versionStatus" class="field-hint" role="status" aria-live="polite"></p>
+            </div>
+            <div class="field">
+              <label for="platform" data-i18n="platformLabel">Platform</label>
+              <select id="platform" name="platform">
+                <option value="PAPER">Paper</option>
+                <option value="VELOCITY">Velocity</option>
+                <option value="WATERFALL">Waterfall</option>
+              </select>
+              <p class="field-hint" data-i18n="platformHint">Platforms listed by both catalogs.</p>
+            </div>
+          </div>
+          <label class="checkbox-row">
+            <input id="includeSnapshots" type="checkbox">
+            <span data-i18n="includeSnapshots">Include snapshots and pre-releases</span>
+          </label>
+          <div class="form-actions">
+            <button id="checkButton" class="button button-primary" type="submit" disabled>
+              Check compatibility <span aria-hidden="true">→</span>
+            </button>
+            <p class="privacy-note" data-i18n="privacyNote">Your list is only used to query the catalogs.</p>
+          </div>
+        </form>
+
+        <aside class="info-card" aria-labelledby="how-title">
+          <span class="info-icon" aria-hidden="true">i</span>
+          <h2 id="how-title" data-i18n="howItWorks">How it works</h2>
+          <p data-i18n="howItWorksCopy">We look for exact matches and check their published versions for your platform.</p>
+          <ul>
+            <li><span class="legend-dot dot-green"></span> <span data-i18n="legendCompatible">Compatible: a version is published for your target.</span></li>
+            <li><span class="legend-dot dot-gray"></span> <span data-i18n="legendMissing">No compatible version found.</span></li>
+            <li><span class="legend-dot dot-amber"></span> <span data-i18n="legendError">A catalog could not be reached.</span></li>
+          </ul>
+          <p class="source-note">
+            <span data-i18n="sourceNote">Results come directly from</span>
+            <a href="https://modrinth.com" target="_blank" rel="noreferrer">Modrinth</a>,
+            <a href="https://hangar.papermc.io" target="_blank" rel="noreferrer">Hangar</a>.
+          </p>
+        </aside>
+      </section>
+
+      <div id="activity" class="activity" role="status" aria-live="polite" hidden>
+        <span class="spinner" aria-hidden="true"></span>
+        <span id="activityText">Preparing check…</span>
+      </div>
+
+      <section id="resultsSection" class="results-section" aria-labelledby="resultsTitle" hidden>
+        <div class="results-heading">
+          <div>
+            <p class="eyebrow" data-i18n="summaryEyebrow">Compatibility summary</p>
+            <h2 id="resultsTitle" data-i18n="resultsTitle">Results</h2>
+            <p id="resultsDescription" class="results-description"></p>
+          </div>
+          <div class="export-actions" aria-label="Export or import results" data-i18n-aria-label="exportActionsLabel">
+            <button id="exportCsv" class="button button-secondary" type="button" disabled data-i18n="downloadCsv">Download CSV</button>
+            <button id="exportJson" class="button button-secondary" type="button" disabled data-i18n="saveSession">Save JSON session</button>
+            <button id="importSessionButton" class="button button-secondary" type="button" data-i18n="importSession">Import session</button>
+            <input id="sessionFile" type="file" accept=".json,application/json" hidden>
+          </div>
+        </div>
+        <div id="summary" class="summary-grid" aria-live="polite"></div>
+        <div class="results-toolbar">
+          <div id="filters" class="filter-group" role="group" aria-label="Filter results" data-i18n-aria-label="filterResultsLabel">
+            <button class="filter-button is-active" type="button" data-filter="all" aria-pressed="true" data-i18n="filterAll">All</button>
+            <button class="filter-button" type="button" data-filter="compatible" aria-pressed="false" data-i18n="filterCompatible">Compatible</button>
+            <button class="filter-button" type="button" data-filter="missing" aria-pressed="false" data-i18n="filterMissing">No version</button>
+            <button class="filter-button" type="button" data-filter="errors" aria-pressed="false" data-i18n="filterErrors">Errors</button>
+          </div>
+          <p id="visibleCount" class="visible-count"></p>
+        </div>
+        <div id="results" class="results-list" aria-live="polite"></div>
+      </section>
+      <div id="announcements" class="sr-only" aria-live="assertive"></div>
+    </main>
+
+  </body>
+</html>
