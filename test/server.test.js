@@ -26,11 +26,22 @@ test("serves the application shell with its security headers", async () => {
   assert.match(html, /<html lang="en">/);
   assert.match(html, /<select id="languageSelect"/);
   assert.match(html, /<option value="es">Español<\/option>/);
+  assert.match(html, /id="themeToggle"/);
+  assert.match(html, /aria-pressed="false"/);
   assert.match(html, /Modrinth/);
   assert.match(html, /Hangar/);
   assert.doesNotMatch(html, /Spigot|Spiget/);
   assert.doesNotMatch(html, /<footer\b/);
   assert.match(response.headers.get("content-security-policy"), /connect-src 'self'/);
+});
+
+test("serves light and dark theme styles", async () => {
+  const response = await fetch(`${origin}/styles.css`);
+  const css = await response.text();
+
+  assert.equal(response.status, 200);
+  assert.match(css, /:root\[data-theme="dark"\]/);
+  assert.match(css, /--page: #111815/);
 });
 
 test("returns 404 for unlisted static paths and API routes", async () => {

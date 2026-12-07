@@ -37,6 +37,8 @@ It helps you review compatibility information before planning an update.
 - Use a responsive interface with keyboard support and accessible status
   announcements.
 - Switch between English (the default) and Spanish using the language selector.
+- Toggle between light and dark themes; the selected theme is saved in the
+  browser.
 
 ## Requirements
 

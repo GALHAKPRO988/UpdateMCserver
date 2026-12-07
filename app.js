@@ -21,6 +21,10 @@ const TRANSLATIONS = {
     metaDescription: "Check which Minecraft plugins have compatible versions on Modrinth and Hangar.",
     headerNote: "A clear check before you update.",
     languageLabel: "Language",
+    darkMode: "Dark mode",
+    lightMode: "Light mode",
+    switchToDarkMode: "Switch to dark mode",
+    switchToLightMode: "Switch to light mode",
     eyebrow: "A tool for server administrators",
     pageTitle: "Are your plugins ready for the next Minecraft version?",
     introCopy: "Check published versions on Modrinth and Hangar against your server's plugin list.",
@@ -135,6 +139,10 @@ const TRANSLATIONS = {
     metaDescription: "Comprueba qué plugins de Minecraft tienen versiones compatibles en Modrinth y Hangar.",
     headerNote: "Una comprobación clara antes de actualizar.",
     languageLabel: "Idioma",
+    darkMode: "Modo oscuro",
+    lightMode: "Modo claro",
+    switchToDarkMode: "Cambiar a modo oscuro",
+    switchToLightMode: "Cambiar a modo claro",
     eyebrow: "Herramienta para administradores",
     pageTitle: "¿Tus plugins están listos para la próxima versión de Minecraft?",
     introCopy: "Comprueba las versiones publicadas en Modrinth y Hangar con la lista de plugins de tu servidor.",
@@ -248,6 +256,8 @@ const TRANSLATIONS = {
 const elements = {
   form: document.querySelector("#checkForm"),
   language: document.querySelector("#languageSelect"),
+  themeToggle: document.querySelector("#themeToggle"),
+  themeColor: document.querySelector("#themeColor"),
   pluginList: document.querySelector("#pluginList"),
   pluginFiles: document.querySelector("#pluginFiles"),
   dropZone: document.querySelector("#dropZone"),
@@ -274,6 +284,7 @@ const elements = {
 
 const state = {
   locale: "en",
+  theme: "light",
   plugins: [],
   results: [],
   filter: "all",
@@ -289,6 +300,39 @@ const state = {
 function t(key, params = {}) {
   const template = TRANSLATIONS[state.locale][key] || TRANSLATIONS.en[key] || key;
   return template.replace(/\{(\w+)\}/g, (_, name) => String(params[name] ?? ""));
+}
+
+function applyTheme(theme) {
+  state.theme = theme === "dark" ? "dark" : "light";
+  document.documentElement.dataset.theme = state.theme;
+  const isDark = state.theme === "dark";
+  elements.themeToggle.setAttribute("aria-pressed", String(isDark));
+  elements.themeToggle.setAttribute(
+    "aria-label",
+    t(isDark ? "switchToLightMode" : "switchToDarkMode")
+  );
+  elements.themeToggle.textContent = t(isDark ? "lightMode" : "darkMode");
+  elements.themeColor.content = isDark ? "#111815" : "#f5f7f4";
+}
+
+function initializeTheme() {
+  let savedTheme = "light";
+  try {
+    savedTheme = localStorage.getItem("updatemcserver-theme") || "light";
+  } catch (error) {
+    console.warn("Could not read the saved theme preference.", error);
+  }
+  applyTheme(savedTheme);
+}
+
+function toggleTheme() {
+  const nextTheme = state.theme === "dark" ? "light" : "dark";
+  applyTheme(nextTheme);
+  try {
+    localStorage.setItem("updatemcserver-theme", nextTheme);
+  } catch (error) {
+    console.warn("Could not save the theme preference.", error);
+  }
 }
 
 function localizedApiError(message) {
@@ -307,6 +351,7 @@ function localizedApiError(message) {
 
 function applyLanguage() {
   state.locale = elements.language.value === "es" ? "es" : "en";
+  applyTheme(state.theme);
   document.documentElement.lang = state.locale;
   document.title = `UpdateMCserver — ${state.locale === "es" ? "comprobador de plugins" : "Minecraft plugin checker"}`;
   document.querySelectorAll("[data-i18n]").forEach((element) => {
@@ -1182,5 +1227,7 @@ elements.sessionFile.addEventListener("change", async () => {
 });
 
 elements.language.addEventListener("change", applyLanguage);
+elements.themeToggle.addEventListener("click", toggleTheme);
+initializeTheme();
 applyLanguage();
 loadVersions();
